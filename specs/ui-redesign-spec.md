@@ -1,5 +1,8 @@
 # UI Redesign — Spec
 
+> Status: implemented (#67). Kept as the record of the design; do not
+> rebuild it. This file describes the shipped behavior.
+
 Restyle on top of [#66](https://github.com/slandath/news/pull/66) (Pure CSS
 conversion). Merge #66 first; this spec replaces its flat banner/white/green
 look and its breadcrumb navigation. No behavior changes: same four pages,
@@ -39,19 +42,20 @@ One shared header, no trails:
 
 ```html
 <header class="topbar">
-  <div class="wrap pure-menu pure-menu-horizontal topnav">
+  <nav class="wrap pure-menu pure-menu-horizontal topnav" aria-label="Site">
     <a href="/" class="pure-menu-heading pure-menu-link">Tom's News</a>
     <ul class="pure-menu-list">
       <li class="pure-menu-item pure-menu-selected">
         <span class="pure-menu-link" aria-current="page">SECTION LABEL</span>
       </li>
     </ul>
-  </div>
+  </nav>
 </header>
 ```
 
-- The brand heading is the only home link; there is no "Home" menu item and
-  no breadcrumb `nav` anywhere.
+- The header's `nav` is the one navigation landmark, labeled "Site" for
+  screen readers. The brand heading is the only home link; there is no
+  "Home" menu item and no breadcrumb trail anywhere.
 - `SECTION LABEL` is plain text (`span`, not a link): `Feeds`, the feed
   title, `Article`, or `Error`. It carries `aria-current="page"`.
 - The selected item gets an amber underline via one custom rule; no other

@@ -1,18 +1,20 @@
+> House rules, file template, and project layout contract: [ORGANIZATION.md](../ORGANIZATION.md) (lives one level above this repo, in the local workspace)
+
 # AI Agent Guidelines
 
 RSS Feed Reader: lightweight stdlib `net/http` server (pure Go 1.27, no Node/TS). Fetches RSS/Atom from a hardcoded list, parses with `gofeed`, extracts article text via site-specific goquery selectors, strips all markup, renders with committed templ output. Endpoints: `/`, `/feed?url=`, `/article?url=` (optional `&feed=`), `/health`, `/favicon.ico`.
 
 ## Specs
 
-- Specs live in `specs/<feature>.md` and are source of truth for scope and acceptance.
-- Implement exactly what the active spec says; on conflict, spec wins over chat and prior code.
-- If no spec is named, ask which one governs before building.
+- Specs live in `specs/<feature>.md`. `specs/active.md` names the governing feature spec, the source of truth for scope and acceptance. `specs/agent-pr-workflow.md` governs how every change ships, whichever spec is active.
+- Read `specs/active.md` first. Implement exactly what it points to; on conflict, the active spec wins over chat and prior code.
+- Scope changes require a spec edit plus user approval. No build starts without an active spec.
 
 ## Agent Routing
 
-- Coordinator plans, workers execute: fan bulk/subagent work to Ember (`muse-ember-1.0`, low effort), keep coordination on Spark High.
-- Escalate only on complexity: multi-file, ambiguous spec, or failing tests go to Spark High, then Wonder for architecture/hard debug.
-- Never use Wonder for renames, single-file edits, or triage.
+- Coordinator plans, workers execute cheap: fan bulk/subagent work to the cheapest worker model at low effort, keep coordination on the stronger default model.
+- Escalate only on complexity: multi-file, ambiguous spec, or failing tests go up one tier, then to the frontier model for architecture/hard debug.
+- Never use the frontier model for renames, single-file edits, or triage.
 
 ## Commands
 

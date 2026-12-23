@@ -1,5 +1,8 @@
 # Add-Feed Form — Spec
 
+> Status: implemented (#73, #75). Kept as the record of the design; do not
+> rebuild it. This file describes the shipped behavior.
+
 For [#69](https://github.com/slandath/news/issues/69). A user running the
 server can add their own feed through a one-field form; no code edits, no
 redeploys. Builds on the section grouping (News/Sports) and the feed cache,
@@ -30,8 +33,14 @@ overridable by a `FEEDS_FILE` env var (documented in README and
 - `POST /add` reads the form, trims the URL, and validates in order:
   1. Non-empty, `https://` only, matching the handler's existing URL rules.
   2. Section is News or Sports, else 400 (never trust the dropdown).
-  3. Not already listed (exact URL match against all feeds) — a duplicate
-     re-renders the form noting it already exists; nothing is saved.
+  3. Not already listed, compared against all feeds with `sameFeedURL`:
+     scheme and host match case-insensitively, a default port (`:443`,
+     `:80`) matches a bare host, an empty path matches `/`, and userinfo and
+     query must match exactly (unparsable URLs fall back to an exact string
+     match). So `https://example.com:443/port.xml` duplicates
+     `https://example.com/port.xml`. A duplicate re-renders the form noting
+     it already exists; nothing is saved. The check runs again under the
+     write lock at save time, so concurrent adds cannot both land.
   4. Fetch and parse with the app's existing parser (timeout and UA apply):
      unreachable or unparsable re-renders the form with a plain-language
      error; nothing is saved or cached. A parsed feed with an empty title
@@ -40,9 +49,13 @@ overridable by a `FEEDS_FILE` env var (documented in README and
   the chosen section, saves the file, and answers `303 See Other` to the
   new feed's `/feed` page.
 
-Failures re-render the form with status 400 and the message inline. That is
-the one place a 400 carries HTML instead of plain text — justified by form
-UX, and recorded in the `AGENTS.md` error table.
+Validation and fetch failures (steps 1–4, plus the feed-count cap) re-render
+the form with status 400 and the message inline. That is the one place a 400
+carries HTML instead of plain text — justified by form UX, and recorded in
+the `AGENTS.md` error-surface rule ("400s are plain text … except
+`POST /add`"). A failure to save the store file is a server fault, not a bad
+submission: it logs `save user feeds` and answers 500 with the standard
+error page, and nothing is added in memory.
 
 ## Grouping fix this requires
 
@@ -87,11 +100,13 @@ concurrently; this just makes the new mutation safe.
 - [ ] Form reachable from home; one required field; section defaults News.
 - [ ] Valid add → 303 to the new feed page; feed listed and fetchable at
       once, cached like the rest.
-- [ ] Every failure mode above → 400 + message, nothing saved.
+- [ ] Every validation and fetch failure above → 400 + message, nothing
+      saved; a store write failure → 500 error page, nothing added.
 - [ ] Restart with the store file keeps user feeds (covered by the
       persistence test, plus one real restart check).
 - [ ] `go tool templ generate` re-run; output committed.
 - [ ] `gofmt -l .`, `go tool templ fmt -fail .`, `go vet ./...` clean.
-- [ ] `go test ./... -race` green, `golangci-lint run ./...` 0 issues.
+- [ ] `go test ./... -race` green, `go tool golangci-lint run ./...` 0 issues.
 - [ ] README documents the flow and `FEEDS_FILE`; `.env.example` lists it;
-      `AGENTS.md` error table records the HTML 400.
+      the `AGENTS.md` error-surface rule names `POST /add` as the one HTML
+      400.

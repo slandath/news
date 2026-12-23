@@ -27,10 +27,8 @@ the same data, make it scannable:
   `PublishedParsed`; the handler in `internal/app/app.go` (`handleFeed`) is
   the place to format, keeping templates dumb. Never render the literal
   `undefined`, per `AGENTS.md`.
-- Stretch (optional): include a plain-text description snippet per item. This
-  changes the `FeedItem` contract (`internal/templates/templates.go`) plus
-  `handleFeed` and the hostile-payload fixtures, so only take it if the base
-  items stay clean without it.
+- No description snippets: `AGENTS.md` forbids rendering `gofeed`
+  `<description>` in any form, escaped or not, so items stay title + date.
 
 ### 2. Remove the dead `truncate` class (`internal/templates/feed.templ`)
 
@@ -64,10 +62,14 @@ project — keep it to variables and link colors, not a second design system.
 ### 6. Self-host the stylesheet (optional but recommended)
 
 The pages currently pull CSS from a CDN on every load. Vendoring the Pure
-modules and serving them locally (embedded with `go:embed`, e.g. a
-`/styles.css` route with a long `Cache-Control: immutable` header, following
-the favicon pattern in `handleFavicon`) removes the third-party request and
-fits the caching work already in the app. If vendored, pin the version in a
+modules and serving them locally (embedded with `go:embed`, following the
+favicon pattern in `handleFavicon`) removes the third-party request and fits
+the caching work already in the app. Because the response is
+`Cache-Control: public, max-age=31536000, immutable`, the URL must change
+whenever the bytes do: serve it at a content-hashed path such as
+`/styles.<first 12 hex of sha256>.css`, computed once at startup from the
+embedded bytes and passed to templates as a prebuilt href. Any other path,
+including a stale hash, is 404. If vendored, pin the Pure version in a
 comment and note the upgrade path.
 
 ## Acceptance criteria
@@ -81,6 +83,8 @@ comment and note the upgrade path.
       (screenshots in the PR).
 - [ ] No new outbound requests on page load when CSS is self-hosted; one
       framework stylesheet otherwise.
+- [ ] If self-hosted: the stylesheet URL carries a content hash, and a test
+      proves a changed embed yields a different href.
 
 ## Verification
 
