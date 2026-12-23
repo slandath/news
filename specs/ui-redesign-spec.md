@@ -48,6 +48,9 @@ One shared header, no trails:
       <li class="pure-menu-item pure-menu-selected">
         <span class="pure-menu-link" aria-current="page">SECTION LABEL</span>
       </li>
+      <li class="pure-menu-item nav-add">
+        <a href="/add" class="pure-menu-link">Add a feed</a>
+      </li>
     </ul>
   </nav>
 </header>
@@ -57,7 +60,12 @@ One shared header, no trails:
   screen readers. The brand heading is the only home link; there is no
   "Home" menu item and no breadcrumb trail anywhere.
 - `SECTION LABEL` is plain text (`span`, not a link): `Feeds`, the feed
-  title, `Article`, or `Error`. It carries `aria-current="page"`.
+  title, `Article`, `Error`, or `Add a feed`. It carries
+  `aria-current="page"`.
+- The `Add a feed` link (`/add`, added by #75) sits at the right of the bar
+  on every page except the add page itself, where the label already names
+  it. It is the in-app route to the form that `specs/add-feed-spec.md`
+  requires.
 - The selected item gets an amber underline via one custom rule; no other
   menu chrome. Pure dropdowns are out of scope (they need JavaScript, and
   this app ships none).
@@ -80,8 +88,11 @@ pure-u-md-*` pattern stacks on phones and splits on medium screens and up.
   on all sizes; no grid needed.
 - **Feed**: rows (`.feed-item`, `card` surface, bottom border `line`) in a
   `pure-g`: title `pure-u-1 pure-u-md-3-4`, date `pure-u-1 pure-u-md-1-4`
-  right-aligned on desktop via `pure-u-md-*` only. Dates use the relative
-  format from the polish spec when available, raw `Published` otherwise.
+  right-aligned on desktop via `pure-u-md-*` only. This layout takes
+  precedence over the polish spec's earlier "title above date": they stack
+  on phones and sit side by side from medium screens up. Dates use the
+  relative format from the polish spec when available, raw `Published`
+  otherwise.
 - **Article**: narrow measure (max-width 44em, `card` surface, padding),
   title, one meta line (`From {Feed}` link where a feed is known — a single
   contextual link, not a trail), paragraphs at 1.6 line-height, and the
@@ -111,9 +122,12 @@ alone.
 ## Acceptance criteria
 
 - [ ] #66 merged first; this builds on its templates and `SiteStyle`.
-- [ ] No breadcrumb `nav`, no "Home" menu item, no green, no white page
-      background without the mist surround — grep for `breadcrumb`,
-      `is-primary`, `Bulma`, `pico` returns nothing.
+- [ ] No breadcrumb trail, no "Home" menu item, no green, no white page
+      background without the mist surround. Check the markup and CSS the
+      templates emit: in `internal/templates/*.templ`, outside `//` and
+      `<!-- -->` comments, `breadcrumb`, `is-primary`, `Bulma`, and `pico`
+      (case ignored) appear nowhere. Specs, generated `*_templ.go`, Go
+      comments, test messages, and feed or article text are out of scope.
 - [ ] The same two stylesheet links on all four pages.
 - [ ] `go tool templ generate` re-run; generated output committed.
 - [ ] `gofmt -l .`, `go tool templ fmt -fail .`, `go vet ./...` clean.

@@ -20,8 +20,10 @@ caching behavior.
 The feed page is currently a flat wall of links with raw date strings. Keep
 the same data, make it scannable:
 
-- Render each item as a separated row (border or card-lite via Pure grids),
-  title above date instead of title-then-date-paragraph.
+- Render each item as a separated row (border or card-lite via Pure grids).
+  The shipped redesign (`specs/ui-redesign-spec.md`, #67) already does this
+  and its layout wins: title and date stack on phones and sit side by side
+  from medium screens up. Do not change it to title-above-date.
 - Show relative times ("3h ago") when the date parses, falling back to the
   raw `Published` string otherwise. `gofeed` already exposes
   `PublishedParsed`; the handler in `internal/app/app.go` (`handleFeed`) is
