@@ -7,7 +7,9 @@ caching behavior.
 
 ## Non-goals
 
-- No new pages, routes, or endpoints.
+- No new pages, routes, or endpoints, with one exception: if item 6
+  self-hosts the stylesheet, its single content-hashed stylesheet route is
+  allowed.
 - No change to the error surfaces in `AGENTS.md` (status codes, plain-text
   400s, redirect behavior).
 - No markup from feeds or articles ever reaches the templates unescaped;
@@ -83,8 +85,9 @@ comment and note the upgrade path.
       tests (existing tests don't pin framework classes, confirm that holds).
 - [ ] Home, feed, article, and error pages checked at 390px and 1280px widths
       (screenshots in the PR).
-- [ ] No new outbound requests on page load when CSS is self-hosted; one
-      framework stylesheet otherwise.
+- [ ] No new outbound requests on page load when CSS is self-hosted;
+      otherwise only the two existing Pure links (`pure-min.css` and
+      `grids-responsive-min.css`), with no others added.
 - [ ] If self-hosted: the stylesheet URL carries a content hash, and a test
       proves a changed embed yields a different href.
 

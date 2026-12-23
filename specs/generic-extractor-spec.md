@@ -5,11 +5,13 @@
 
 For [#70](https://github.com/slandath/news/issues/70). Builds on the current
 `main`: #59 gates fetching on status (>= 400 is a fetch failure that
-redirects), and the #62 cache only stores 2xx successes. Fallback results
-use the same rules as configured ones: a 2xx result is rendered and cached;
-a 3xx the client did not follow (e.g. a 304 with no `Location`) is treated
-as unusable and redirects to the source, so nothing is rendered that the
-cache would not also store.
+redirects), and the #62 cache only stores 2xx successes. A generic result
+is rendered and cached only when it is usable (2xx, a non-blank title, and
+at least one non-blank paragraph; see Design). The usability check runs
+before both cache insertion and rendering, so an unusable 2xx page is never
+cached and a later cache hit cannot render it. A 3xx the client did not
+follow (e.g. a 304 with no `Location`) is unusable and redirects to the
+source. Configured extraction keeps its current cache behavior unchanged.
 
 ## Current behavior
 
@@ -29,14 +31,16 @@ second, redirect last. Concretely:
   the >= 400 gate, reads the capped body, and parses the document. `Extract`
   keeps its signature and applies the configured selectors; a new
   `ExtractGeneric` shares the helper and applies the cascade below. Both
-  keep the `(title, paragraphs, statusCode, err)` shape so the handler and
-  cache logic do not change.
+  keep the `(title, paragraphs, statusCode, err)` shape. The one handler and
+  cache change: on the generic path, the usability check gates the cache
+  write, so the cache only ever holds usable generic results.
 - `handleArticle` calls `Extract` when a config exists and `ExtractGeneric`
   otherwise. Error mapping is untouched: timeout → 504, anything else →
   302, including a fallback that yields nothing usable.
-- Usable means a 2xx status, at least one body paragraph, and a non-empty
-  title. Anything less redirects, preserving the #59 precedent that empty
-  pages are not rendered.
+- Usable means a 2xx status, at least one non-blank body paragraph, and a
+  non-blank title (blank means empty after `strings.TrimSpace`). Anything
+  less redirects, preserving the #59 precedent that empty pages are not
+  rendered.
 
 ## Prerequisite: pin the dial to the vetted address
 
@@ -52,6 +56,12 @@ stub resolver that answers public first and private second, proving the
 second answer is never dialed.
 
 ## The cascade (first hit wins)
+
+`texts()` returns every matched node's text, blank ones included. A step
+"hits" only if at least one of its paragraphs is non-blank after
+`strings.TrimSpace`; blank paragraphs are dropped from the result. So
+`<article><p> </p></article><main><p>Story</p></main>` falls through to
+step 2 and returns `Story`.
 
 1. Paragraphs inside `<article>` (`article p`, text-only via the existing
    `texts()` helper, which is the structural guarantee that markup never
@@ -81,7 +91,10 @@ pattern.
   main present; neither, dense-div win; a story `div` nested in a wrapper
   that also holds footer paragraphs selects the story, not the wrapper;
   title chain `og:title` → `<title>`
-  → `h1`; empty body and empty title each count as unusable).
+  → `h1`; empty body and empty title each count as unusable; a blank-only
+  `<article>` falls through to `<main>`).
+- Cache: an unusable 2xx generic page is not cached, so a second request
+  fetches again and still redirects.
 - Handler: an unconfigured domain with an extractable body renders 200; an
   unextractable one still 302s. Existing redirect-path tests keep passing;
   the unconfigured-domain test that asserts a no-fetch redirect must now

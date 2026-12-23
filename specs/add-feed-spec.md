@@ -32,7 +32,9 @@ overridable by a `FEEDS_FILE` env var (documented in README and
   (News default, Sports other), and a slot for an error message.
 - `POST /add` reads the form, trims the URL, and validates in order:
   1. Non-empty, `https://` only, matching the handler's existing URL rules.
-  2. Section is News or Sports, else 400 (never trust the dropdown).
+  2. Section is News or Sports, else 400 (never trust the dropdown). An
+     omitted or empty `section` defaults to News before this check, so it
+     is accepted; any other value is rejected.
   3. Not already listed, compared against all feeds with `sameFeedURL`:
      scheme and host match case-insensitively, a default port (`:443`,
      `:80`) matches a bare host, an empty path matches `/`, and userinfo and

@@ -8,7 +8,7 @@ RSS Feed Reader: lightweight stdlib `net/http` server (pure Go 1.27, no Node/TS)
 
 - Specs live in `specs/<feature>.md`. `specs/active.md` names the governing feature spec, the source of truth for scope and acceptance. `specs/agent-pr-workflow.md` governs how every change ships, whichever spec is active.
 - Read `specs/active.md` first. Implement exactly what it points to; on conflict, the active spec wins over chat and prior code.
-- Scope changes require a spec edit plus user approval. No build starts without an active spec.
+- Scope changes require a spec edit plus user approval, except the small ones (clarification, edge case, small UI tweak) that `specs/agent-pr-workflow.md` step 9 lets agents make and record in the spec. No build starts without an active spec.
 
 ## Agent Routing
 
@@ -37,7 +37,7 @@ RSS Feed Reader: lightweight stdlib `net/http` server (pure Go 1.27, no Node/TS)
 
 ### Error surface (deliberately mixed — don't unify)
 
-- Contract lives in `internal/app/app_test.go` (every status/body asserted; CI fails on drift) — read the tests and `internal/app/errors.go` before touching error paths
+- Contract lives in `internal/app/app_test.go` (statuses, redirect targets, plain-text bodies) and `internal/app/add_test.go` (the `POST /add` form errors); not every body is asserted. Read those tests and `internal/app/errors.go` before touching error paths, and add an assertion for any error response you change
 - 400s are plain text from handlers (never the error template) except `POST /add`; 302s use hand-written `redirect()` (never `http.Redirect`); timeouts via `scrape.IsTimeout`, never string-match; `slog.Error` on every error path
 
 ### Feed data, URLs, and hosts
