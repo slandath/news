@@ -206,8 +206,8 @@ func (a *App) wrap(next handler) http.Handler {
 				"status", recorder.status, "duration", time.Since(start).String())
 		}()
 
-		// Handlers log their own failures with context; the per-request
-		// info line above already records the outcome by status.
+		// Handlers log their own failures with context; only errors they
+		// pass through unlogged (render and write failures) are logged here.
 		err := next(recorder, r)
 		if err == nil {
 			return
@@ -222,6 +222,7 @@ func (a *App) wrap(next handler) http.Handler {
 			return
 		}
 
+		slog.Error("request failed", "method", r.Method, "path", r.URL.Path, "err", err)
 		writeText(recorder, http.StatusInternalServerError, "Internal Server Error")
 	})
 }
