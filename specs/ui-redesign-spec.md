@@ -8,10 +8,6 @@ conversion). Merge #66 first; this spec replaces its flat banner/white/green
 look and its breadcrumb navigation. No behavior changes: same four pages,
 same routes, same data, no JavaScript.
 
-Related local notes: `ui-polish-spec.md` (relative dates, dark mode,
-self-hosted CSS) still applies, but re-read its items against the palette
-and navigation below before implementing them.
-
 ## Complaints addressed
 
 - White + green color scheme goes away entirely.
